@@ -165,7 +165,13 @@ const messages = {
       startTime: "Vote Start Time",
       endTime: "Vote End Date",
       submitting: "Submitting...",
-      createProposal: "Create Proposal"
+      createProposal: "Create Proposal",
+      loadingOrgDetails: "Loading organization details...",
+      errorLoadingOrgDetails: "Failed to load organization details.",
+      loginToPropose: "Please log in to propose.",
+      onlyCreatorCanPropose: "Only the organization creator can propose.",
+      insufficientAsset: "Insufficient {assetSymbol} balance. Required: {minQuantity}, Your balance: {yourBalance}.",
+      proposalLimitWarning: "Proposal Limit Warning"
     },
     globalStats: {
       totalOrganizations: "Total Organizations",
@@ -338,7 +344,13 @@ const messages = {
       startTime: "投票开始时间",
       endTime: "投票结束时间",
       submitting: "提交中...",
-      createProposal: "创建提案"
+      createProposal: "创建提案",
+      loadingOrgDetails: "正在加载组织详情...",
+      errorLoadingOrgDetails: "加载组织详情失败。",
+      loginToPropose: "请登录后创建提案。",
+      onlyCreatorCanPropose: "仅组织创建者可以创建提案。",
+      insufficientAsset: "资产 {assetSymbol} 余额不足。需要: {minQuantity}, 您的余额: {yourBalance}。",
+      proposalLimitWarning: "提案限制警告"
     },
     globalStats: {
       totalOrganizations: "总组织数",

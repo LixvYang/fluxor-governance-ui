@@ -7,6 +7,9 @@ import { useI18n } from "~/composables/useI18n";
 import { useTransactionPoller } from "~/composables/useTransactionPoller";
 import { useMixinAssets } from "~/composables/useMixinAssets";
 import { useUserBalance } from "~/composables/useUserBalance";
+import { useApi } from "~/composables/useApi";
+import { useAuth } from "~/composables/useAuth";
+import type { Organization } from "~/types";
 
 definePageMeta({
   middleware: "auth",
@@ -26,6 +29,8 @@ const {
   error: balanceError,
 } = useUserBalance();
 const selectedAsset = ref<any>(null);
+
+const { user: currentUser, isAuthenticated } = useAuth();
 
 const form = ref({
   organization_id: "",
@@ -50,6 +55,11 @@ onMounted(() => {
     form.value.organization_id = orgIdFromQuery;
   }
 });
+
+// Fetch organization details
+const { data: organization, pending: orgPending, error: orgError } = useApi<Organization>(
+  computed(() => (form.value.organization_id ? `/organizations/${form.value.organization_id}/detail` : null))
+);
 
 watch(
   assets,
@@ -79,6 +89,72 @@ const currentUserAssetBalance = computed(() => {
     (b) => b.asset_id === selectedAsset.value.id
   );
   return balanceEntry ? balanceEntry.total_amount : "0";
+});
+
+const canCreateProposal = computed(() => {
+  if (orgPending.value || !organization.value || !isAuthenticated.value) {
+    return false; // Still loading or not authenticated
+  }
+
+  const limit = organization.value.organization_proposal_limit;
+
+  if (!limit) {
+    return true; // No limits set
+  }
+
+  // Check 'only_creator' limit
+  if (limit.only_creator) {
+    return currentUser.value?.user_id === organization.value.creator_id;
+  }
+
+  // Check 'asset_limit'
+  if (limit.asset_limit?.asset_id && limit.asset_limit?.min_quantity) {
+    const requiredQuantity = parseFloat(limit.asset_limit.min_quantity);
+    const userHolding = parseFloat(currentUserAssetBalance.value);
+    return userHolding >= requiredQuantity;
+  }
+
+  return true; // Should not reach here if limits are properly defined
+});
+
+const proposalLimitMessage = computed(() => {
+  if (orgPending.value) {
+    return t('proposalCreatePage.loadingOrgDetails');
+  }
+  if (orgError.value || !organization.value) {
+    return t('proposalCreatePage.errorLoadingOrgDetails');
+  }
+  if (!isAuthenticated.value) {
+    return t('proposalCreatePage.loginToPropose');
+  }
+
+  const limit = organization.value.organization_proposal_limit;
+
+  if (!limit) {
+    return ''; // No limits
+  }
+
+  if (limit.only_creator) {
+    if (currentUser.value?.user_id !== organization.value.creator_id) {
+      return t('proposalCreatePage.onlyCreatorCanPropose');
+    }
+  }
+
+  if (limit.asset_limit?.asset_id && limit.asset_limit?.min_quantity) {
+    const requiredQuantity = parseFloat(limit.asset_limit.min_quantity);
+    const userHolding = parseFloat(currentUserAssetBalance.value);
+    const asset = assets.value.find(a => a.id === limit.asset_limit?.asset_id);
+
+    if (userHolding < requiredQuantity) {
+      return t('proposalCreatePage.insufficientAsset', {
+        minQuantity: requiredQuantity,
+        assetSymbol: asset?.symbol || limit.asset_limit.asset_id,
+        yourBalance: userHolding,
+      });
+    }
+  }
+
+  return ''; // No specific message needed if user can propose
 });
 
 const isSubmitting = ref(false);
@@ -371,9 +447,13 @@ const onPaymentSuccess = () => {
           </div>
         </div>
         <div class="mt-8">
+          <div v-if="proposalLimitMessage" class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 mb-4" role="alert">
+            <p class="font-bold">{{ t('proposalCreatePage.proposalLimitWarning') }}</p>
+            <p>{{ proposalLimitMessage }}</p>
+          </div>
           <button
             type="submit"
-            :disabled="isSubmitting"
+            :disabled="!canCreateProposal || isSubmitting"
             class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold disabled:opacity-50 hover:bg-blue-700"
           >
             {{

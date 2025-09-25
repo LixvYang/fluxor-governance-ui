@@ -41,7 +41,7 @@ const hotProposals = computed(() => hotProposalsResponse.value?.proposals || [])
     <h1 class="text-3xl font-bold mb-6">{{ t('indexPage.title') }}</h1>
 
     <!-- Global Stats -->
-    <GlobalStats :stats="stats" :loading="statsPending" />
+    <GlobalStats :stats="stats ?? null" :loading="statsPending" />
 
     <!-- Hot Organizations -->
     <section class="mt-8">
